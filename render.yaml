@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: nl-sql-chatbot
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: false   # el despliegue lo dispara GitHub Actions
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
