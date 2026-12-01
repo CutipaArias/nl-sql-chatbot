@@ -10,8 +10,8 @@ Chatbot que consulta y modifica una base de datos SQL usando lenguaje natural.
 ## Ejecutar en local
 
 ```bash
-cp .env.example .env        # pon tu GEMINI_API_KEY (aistudio.google.com/apikey) o GROQ_API_KEY
-export GROQ_API_KEY=...     # PowerShell: $env:GROQ_API_KEY="..."
+cp .env.example .env        
+export GROQ_API_KEY=...      
 npm start                   # http://localhost:3000
 npm test
 ```
