@@ -13,6 +13,14 @@ function providers() {
       model: process.env.LLM_MODEL || 'gemini-3.8-flash',
     });
   }
+  if (process.env.OPENROUTER_API_KEY) {
+    list.push({
+      name: 'openrouter',
+      key: process.env.OPENROUTER_API_KEY,
+      url: 'https://openrouter.ai/api/v1',
+      model: process.env.OPENROUTER_MODEL || 'openrouter/free',
+    });
+  }
   if (process.env.GROQ_API_KEY) {
     list.push({
       name: 'groq',
