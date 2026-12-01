@@ -1,7 +1,28 @@
 import { SCHEMA } from './db.js';
 
-const URL = 'https://api.groq.com/openai/v1/chat/completions';
-const MODEL = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+// Cualquier proveedor compatible con la API de OpenAI (Groq, Gemini, OpenAI...).
+// Por defecto usa Gemini si hay GEMINI_API_KEY, y Groq si hay GROQ_API_KEY.
+function config() {
+  if (process.env.LLM_API_KEY) {
+    return {
+      key: process.env.LLM_API_KEY,
+      url: process.env.LLM_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai',
+      model: process.env.LLM_MODEL || 'gemini-2.5-flash',
+    };
+  }
+  if (process.env.GEMINI_API_KEY) {
+    return {
+      key: process.env.GEMINI_API_KEY,
+      url: 'https://generativelanguage.googleapis.com/v1beta/openai',
+      model: process.env.LLM_MODEL || 'gemini-2.5-flash',
+    };
+  }
+  return {
+    key: process.env.GROQ_API_KEY,
+    url: 'https://api.groq.com/openai/v1',
+    model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+  };
+}
 
 const SYSTEM = `Eres un traductor de lenguaje natural a SQL para SQLite.
 Esquema:
@@ -17,18 +38,18 @@ export function extractSql(text) {
 }
 
 export async function toSql(question, history = []) {
-  const key = process.env.GROQ_API_KEY;
-  if (!key) throw new Error('Falta GROQ_API_KEY');
-  const res = await fetch(URL, {
+  const { key, url, model } = config();
+  if (!key) throw new Error('Falta la API key del LLM (GEMINI_API_KEY o GROQ_API_KEY)');
+  const res = await fetch(`${url}/chat/completions`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
     body: JSON.stringify({
-      model: MODEL,
+      model,
       temperature: 0,
       messages: [{ role: 'system', content: SYSTEM }, ...history.slice(-6), { role: 'user', content: question }],
     }),
   });
-  if (!res.ok) throw new Error(`Groq ${res.status}: ${await res.text()}`);
+  if (!res.ok) throw new Error(`LLM ${res.status}: ${await res.text()}`);
   const data = await res.json();
   return extractSql(data.choices[0].message.content);
 }

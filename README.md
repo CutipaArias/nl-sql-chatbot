@@ -2,7 +2,7 @@
 
 Chatbot que consulta y modifica una base de datos SQL usando lenguaje natural.
 
-- **LLM:** Groq (Llama 3.3 70B) traduce la pregunta a SQL.
+- **LLM:** Gemini (o Groq, cualquier API compatible con OpenAI) traduce la pregunta a SQL.
 - **BD:** SQLite en memoria (`node:sqlite`, sin dependencias nativas) con `customers`, `products` y `orders`.
 - **Seguridad:** solo una sentencia `SELECT/INSERT/UPDATE/DELETE`; DDL y `PRAGMA` bloqueados; las escrituras piden confirmación en la interfaz.
 - **Cero dependencias npm.** Requiere Node >= 22.5.
@@ -10,7 +10,7 @@ Chatbot que consulta y modifica una base de datos SQL usando lenguaje natural.
 ## Ejecutar en local
 
 ```bash
-cp .env.example .env        # pon tu GROQ_API_KEY (console.groq.com)
+cp .env.example .env        # pon tu GEMINI_API_KEY (aistudio.google.com/apikey) o GROQ_API_KEY
 export GROQ_API_KEY=...     # PowerShell: $env:GROQ_API_KEY="..."
 npm start                   # http://localhost:3000
 npm test
