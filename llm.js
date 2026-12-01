@@ -7,14 +7,14 @@ function config() {
     return {
       key: process.env.LLM_API_KEY,
       url: process.env.LLM_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai',
-      model: process.env.LLM_MODEL || 'gemini-2.5-flash',
+      model: process.env.LLM_MODEL || 'gemini-3.8-flash',
     };
   }
   if (process.env.GEMINI_API_KEY) {
     return {
       key: process.env.GEMINI_API_KEY,
       url: 'https://generativelanguage.googleapis.com/v1beta/openai',
-      model: process.env.LLM_MODEL || 'gemini-2.5-flash',
+      model: process.env.LLM_MODEL || 'gemini-3.8-flash',
     };
   }
   return {
