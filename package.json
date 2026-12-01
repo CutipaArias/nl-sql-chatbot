@@ -6,7 +6,7 @@
   "main": "start.js",
   "scripts": {
     "start": "node start.js",
-    "test": "node --test test/"
+    "test": "node --test"
   },
   "engines": { "node": ">=22.5" },
   "license": "MIT"
