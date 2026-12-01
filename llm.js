@@ -40,7 +40,7 @@ export function extractSql(text) {
 export async function toSql(question, history = []) {
   const { key, url, model } = config();
   if (!key) throw new Error('Falta la API key del LLM (GEMINI_API_KEY o GROQ_API_KEY)');
-  const res = await fetch(`${url}/chat/completions`, {
+  const init = {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
     body: JSON.stringify({
@@ -48,7 +48,14 @@ export async function toSql(question, history = []) {
       temperature: 0,
       messages: [{ role: 'system', content: SYSTEM }, ...history.slice(-6), { role: 'user', content: question }],
     }),
-  });
+  };
+  // Reintenta ante 429/503 (alta demanda temporal del proveedor).
+  let res;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    res = await fetch(`${url}/chat/completions`, init);
+    if (res.status !== 429 && res.status !== 503) break;
+    await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+  }
   if (!res.ok) throw new Error(`LLM ${res.status}: ${await res.text()}`);
   const data = await res.json();
   return extractSql(data.choices[0].message.content);
