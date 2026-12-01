@@ -1,27 +1,36 @@
 import { SCHEMA } from './db.js';
 
-// Cualquier proveedor compatible con la API de OpenAI (Groq, Gemini, OpenAI...).
-// Por defecto usa Gemini si hay GEMINI_API_KEY, y Groq si hay GROQ_API_KEY.
-function config() {
+// Proveedores compatibles con la API de OpenAI. Se prueban en orden:
+// el configurado con API key (LLM_API_KEY / GEMINI_API_KEY / GROQ_API_KEY)
+// y, como respaldo sin key, Pollinations.
+function providers() {
+  const list = [];
   if (process.env.LLM_API_KEY) {
-    return {
+    list.push({
+      name: 'custom',
       key: process.env.LLM_API_KEY,
       url: process.env.LLM_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai',
       model: process.env.LLM_MODEL || 'gemini-3.8-flash',
-    };
+    });
+  }
+  if (process.env.GROQ_API_KEY) {
+    list.push({
+      name: 'groq',
+      key: process.env.GROQ_API_KEY,
+      url: 'https://api.groq.com/openai/v1',
+      model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+    });
   }
   if (process.env.GEMINI_API_KEY) {
-    return {
+    list.push({
+      name: 'gemini',
       key: process.env.GEMINI_API_KEY,
       url: 'https://generativelanguage.googleapis.com/v1beta/openai',
       model: process.env.LLM_MODEL || 'gemini-3.8-flash',
-    };
+    });
   }
-  return {
-    key: process.env.GROQ_API_KEY,
-    url: 'https://api.groq.com/openai/v1',
-    model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
-  };
+  list.push({ name: 'pollinations', key: '', url: 'https://text.pollinations.ai/openai', model: 'openai-fast' });
+  return list;
 }
 
 const SYSTEM = `Eres un traductor de lenguaje natural a SQL para SQLite.
@@ -37,26 +46,29 @@ export function extractSql(text) {
   return text.replace(/```(?:sql)?/gi, '').trim();
 }
 
-export async function toSql(question, history = []) {
-  const { key, url, model } = config();
-  if (!key) throw new Error('Falta la API key del LLM (GEMINI_API_KEY o GROQ_API_KEY)');
-  const init = {
+async function ask(p, messages) {
+  const headers = { 'content-type': 'application/json' };
+  if (p.key) headers.authorization = `Bearer ${p.key}`;
+  const res = await fetch(`${p.url}/chat/completions`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
-    body: JSON.stringify({
-      model,
-      temperature: 0,
-      messages: [{ role: 'system', content: SYSTEM }, ...history.slice(-6), { role: 'user', content: question }],
-    }),
-  };
-  // Reintenta ante 429/503 (alta demanda temporal del proveedor).
-  let res;
-  for (let attempt = 0; attempt < 4; attempt++) {
-    res = await fetch(`${url}/chat/completions`, init);
-    if (res.status !== 429 && res.status !== 503) break;
-    await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
-  }
-  if (!res.ok) throw new Error(`LLM ${res.status}: ${await res.text()}`);
+    headers,
+    signal: AbortSignal.timeout(15000),
+    body: JSON.stringify({ model: p.model, temperature: 0, messages }),
+  });
+  if (!res.ok) throw new Error(`${p.name} ${res.status}: ${(await res.text()).slice(0, 200)}`);
   const data = await res.json();
   return extractSql(data.choices[0].message.content);
+}
+
+export async function toSql(question, history = []) {
+  const messages = [{ role: 'system', content: SYSTEM }, ...history.slice(-6), { role: 'user', content: question }];
+  const errors = [];
+  for (const p of providers()) {
+    try {
+      return await ask(p, messages);
+    } catch (e) {
+      errors.push(e.message); // cuota, alta demanda o timeout: pasa al siguiente proveedor
+    }
+  }
+  throw new Error(`Ningún proveedor LLM respondió. ${errors.join(' | ')}`);
 }
