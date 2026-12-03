@@ -30,3 +30,5 @@ npm test
 - "¿Qué cliente de Tacna compró más unidades?"
 - "Sube 10% el precio de los muebles" *(pide confirmación)*
 - "Agrega un cliente llamado Pedro de Puno"
+
+- 
